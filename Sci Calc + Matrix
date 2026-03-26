@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Scientific Calculator PRO</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{
+--bg:#000;--calc:#1c1c1c;--btn:#333;--op:#ff9500;--text:#fff;
+}
+body{
+margin:0;
+background:var(--bg);
+font-family:-apple-system,BlinkMacSystemFont;
+display:flex;
+justify-content:center;
+}
+.app{
+width:95%;
+max-width:420px; /* narrower */
+margin:20px 0;
+}
+.tab-buttons{
+display:flex;
+justify-content:space-between;
+margin-bottom:10px;
+}
+.tab-buttons button{
+flex:1;
+margin:5px;
+}
+.section{
+background:var(--calc);
+padding:20px;
+border-radius:25px;
+min-height:650px; /* taller */
+}
+#display{
+width:100%;
+height:70px;
+font-size:26px;
+text-align:right;
+background:transparent;
+border:none;
+color:var(--text);
+}
+.buttons{
+display:grid;
+grid-template-columns:repeat(4,1fr);
+gap:8px;
+margin-top:10px;
+}
+button{
+padding:14px;
+font-size:16px;
+border-radius:20px;
+border:none;
+background:var(--btn);
+color:white;
+cursor:pointer;
+}
+.operator{background:var(--op);}
+.equal{grid-column:span 2;background:#34c759;}
+.shift-active{background:#007aff !important;}
+.hidden{display:none;}
+.matrix-grid input{
+width:55px;
+margin:3px;
+}
+.matrix-container{
+margin-top:15px;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+
+<div class="tab-buttons">
+<button onclick="showCalc()">Calculator</button>
+<button onclick="showMatrix()">Matrices</button>
+</div>
+
+<!-- CALCULATOR TAB -->
+<div id="calcTab" class="section">
+<input id="display" readonly>
+
+<div class="buttons">
+<button onclick="clearDisplay()">AC</button>
+<button onclick="deleteLast()">DEL</button>
+<button onclick="toggleShift()" id="shiftBtn">SHIFT</button>
+<button onclick="toggleSci()" id="sciBtn">SCI</button>
+
+<button onclick="append('7')">7</button>
+<button onclick="append('8')">8</button>
+<button onclick="append('9')">9</button>
+<button class="operator" onclick="append('/')">÷</button>
+
+<button onclick="append('4')">4</button>
+<button onclick="append('5')">5</button>
+<button onclick="append('6')">6</button>
+<button class="operator" onclick="append('*')">×</button>
+
+<button onclick="append('1')">1</button>
+<button onclick="append('2')">2</button>
+<button onclick="append('3')">3</button>
+<button class="operator" onclick="append('-')">−</button>
+
+<button onclick="append('0')">0</button>
+<button onclick="append('.')">.</button>
+<button onclick="convertFraction()">⇄</button>
+<button class="operator" onclick="append('+')">+</button>
+
+<button id="sinBtn" onclick="appendTrig('sin')">sin</button>
+<button id="cosBtn" onclick="appendTrig('cos')">cos</button>
+<button id="tanBtn" onclick="appendTrig('tan')">tan</button>
+<button onclick="append('Math.sqrt(')">√</button>
+
+<button onclick="append('Math.log10(')">log</button>
+<button onclick="append('Math.log(')">ln</button>
+<button onclick="append('Math.PI')">π</button>
+<button onclick="append('6.62607015e-34')">h</button>
+
+<button onclick="append('6.0221367e23')">Nₐ</button>
+<button onclick="append('299792458')">c</button>
+<button onclick="append('(')">(</button>
+<button onclick="append(')')">)</button>
+
+<button class="equal" onclick="calculate()">=</button>
+</div>
+</div>
+
+<!-- MATRIX TAB -->
+<div id="matrixTab" class="section hidden">
+
+Matrix A:
+Rows <input type="number" id="aRows" value="2" min="1">
+Cols <input type="number" id="aCols" value="2" min="1"><br><br>
+
+Matrix B:
+Rows <input type="number" id="bRows" value="2" min="1">
+Cols <input type="number" id="bCols" value="2" min="1">
+
+<button onclick="createMatrices()">Generate</button>
+
+<div class="matrix-container">
+<h3>Matrix A</h3>
+<div id="matrixA" class="matrix-grid"></div>
+
+<h3>Matrix B</h3>
+<div id="matrixB" class="matrix-grid"></div>
+</div>
+
+<button onclick="matrixAdd()">A + B</button>
+<button onclick="matrixMultiply()">A × B</button>
+<button onclick="matrixDet()">Det(A)</button>
+<button onclick="matrixInverse()">Inverse(A)</button>
+
+<div id="matrixResult" style="margin-top:15px;"></div>
+</div>
+
+</div>
+
+<script>
+let shift=false;
+let sciMode=false;
+
+function showCalc(){
+calcTab.classList.remove("hidden");
+matrixTab.classList.add("hidden");
+}
+function showMatrix(){
+matrixTab.classList.remove("hidden");
+calcTab.classList.add("hidden");
+}
+
+function append(v){display.value+=v;}
+function clearDisplay(){display.value="";}
+function deleteLast(){display.value=display.value.slice(0,-1);}
+
+function toggleShift(){
+shift=!shift;
+shiftBtn.classList.toggle("shift-active");
+sinBtn.innerText=shift?"sin⁻¹":"sin";
+cosBtn.innerText=shift?"cos⁻¹":"cos";
+tanBtn.innerText=shift?"tan⁻¹":"tan";
+}
+
+function appendTrig(func){
+if(shift){
+display.value+=`Math.a${func}(`;
+shift=false;
+toggleShift();
+}else{
+display.value+=`Math.${func}(`;
+}
+}
+
+function toggleSci(){
+sciMode=!sciMode;
+sciBtn.classList.toggle("shift-active");
+}
+
+function calculate(){
+try{
+let result=Function('"use strict";return ('+display.value+')')();
+if(sciMode){
+display.value=Number(result).toExponential(6);
+}else{
+display.value=result;
+}
+}catch{display.value="Error";}
+}
+
+function convertFraction(){
+let val=display.value;
+if(val.includes("/")){
+let p=val.split("/");
+display.value=(p[0]/p[1]).toFixed(8);
+return;
+}
+let num=parseFloat(val);
+if(isNaN(num)) return;
+let tol=1E-6,h1=1,h2=0,k1=0,k2=1,b=num;
+do{
+let a=Math.floor(b);
+[h1,h2]=[a*h1+h2,h1];
+[k1,k2]=[a*k1+k2,k1];
+b=1/(b-a);
+}while(Math.abs(num-h1/k1)>num*tol);
+display.value=h1+"/"+k1;
+}
+
+/* MATRIX FUNCTIONS */
+
+function createMatrix(id, rows, cols, prefix){
+let grid=document.getElementById(id);
+grid.innerHTML="";
+for(let r=0;r<rows;r++){
+for(let c=0;c<cols;c++){
+grid.innerHTML+=`<input id="${prefix}${r}_${c}" type="number" value="0">`;
+}
+grid.innerHTML+="<br>";
+}
+}
+
+function createMatrices(){
+createMatrix("matrixA", aRows.value, aCols.value, "A");
+createMatrix("matrixB", bRows.value, bCols.value, "B");
+}
+
+function getMatrix(prefix, rows, cols){
+let m=[];
+for(let r=0;r<rows;r++){
+let row=[];
+for(let c=0;c<cols;c++){
+row.push(parseFloat(document.getElementById(`${prefix}${r}_${c}`).value)||0);
+}
+m.push(row);
+}
+return m;
+}
+
+function matrixAdd(){
+let rA=+aRows.value,cA=+aCols.value;
+let rB=+bRows.value,cB=+bCols.value;
+if(rA!==rB||cA!==cB){
+matrixResult.innerText="Addition requires same dimensions.";
+return;
+}
+let A=getMatrix("A",rA,cA);
+let B=getMatrix("B",rB,cB);
+matrixResult.innerText=JSON.stringify(
+A.map((row,i)=>row.map((v,j)=>v+B[i][j]))
+);
+}
+
+function matrixMultiply(){
+let rA=+aRows.value,cA=+aCols.value;
+let rB=+bRows.value,cB=+bCols.value;
+if(cA!==rB){
+matrixResult.innerText="Multiplication requires A cols = B rows.";
+return;
+}
+let A=getMatrix("A",rA,cA);
+let B=getMatrix("B",rB,cB);
+let R=[];
+for(let i=0;i<rA;i++){
+R[i]=[];
+for(let j=0;j<cB;j++){
+R[i][j]=0;
+for(let k=0;k<cA;k++)
+R[i][j]+=A[i][k]*B[k][j];
+}
+}
+matrixResult.innerText=JSON.stringify(R);
+}
+
+function matrixDet(){
+let n=+aRows.value,m=+aCols.value;
+if(n!==m){
+matrixResult.innerText="Square matrix required.";
+return;
+}
+matrixResult.innerText="Det(A) = "+determinant(getMatrix("A",n,m));
+}
+
+function matrixInverse(){
+let n=+aRows.value,m=+aCols.value;
+if(n!==m){
+matrixResult.innerText="Square matrix required.";
+return;
+}
+let A=getMatrix("A",n,m);
+let I=A.map((r,i)=>r.map((_,j)=>i===j?1:0));
+for(let i=0;i<n;i++){
+let factor=A[i][i];
+if(factor===0){matrixResult.innerText="Not invertible.";return;}
+for(let j=0;j<n;j++){A[i][j]/=factor;I[i][j]/=factor;}
+for(let k=0;k<n;k++){
+if(k!==i){
+let f=A[k][i];
+for(let j=0;j<n;j++){
+A[k][j]-=f*A[i][j];
+I[k][j]-=f*I[i][j];
+}
+}
+}
+}
+matrixResult.innerText=JSON.stringify(I);
+}
+
+function determinant(m){
+let n=m.length;
+if(n===1) return m[0][0];
+if(n===2) return m[0][0]*m[1][1]-m[0][1]*m[1][0];
+let det=0;
+for(let c=0;c<n;c++){
+let sub=m.slice(1).map(r=>r.filter((_,j)=>j!==c));
+det+=((c%2? -1:1)*m[0][c]*determinant(sub));
+}
+return det;
+}
+
+createMatrices();
+</script>
+
+</body>
+</html>
